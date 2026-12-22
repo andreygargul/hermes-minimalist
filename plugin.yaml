@@ -1,0 +1,5 @@
+name: hermes-minimalist
+version: "0.1.0"
+description: "A quieter, flatter layout for Hermes Desktop (redesigned shell): thin icon rail, one flat header band with a single hairline, compact tabs, a flat chat list, a compact composer, system fonts and one highlight colour. CSS restyle; no network calls."
+author: Andrey Gargul
+requires_hermes: ">=1.0.7"
