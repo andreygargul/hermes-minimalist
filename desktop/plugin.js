@@ -53,7 +53,7 @@ const CSS = `
   /* In a chat the window stays edge to edge: the composer rises one row and the readouts sit
      centred right under it, across the chat pane (the script sets --ol-sb-l / --ol-sb-r from the
      pane and marks the root data-ol-sb). */
-  ${P}[data-portal-status-bar][data-ol-sb] [data-chat-surface] [data-slot='composer-dock'] {
+  ${P}[data-portal-status-bar][data-ol-sb] [data-slot='composer-dock'] {
     padding-bottom: calc(var(--portal-status-bar-floor, 0.75rem) + var(--portal-status-bar-height, 1.25rem) + 8px) !important;
   }
   ${P}[data-ol-sb] [data-slot='portal-status-bar'][data-open] {
@@ -920,12 +920,12 @@ function clearStatusBar() {
 function syncStatusBar() {
   const root = document.documentElement
   if (!root.hasAttribute('data-portal-status-bar')) return clearStatusBar()
-  // the chat surfaces on screen (each holds one composer); a split: the one being typed in
-  const panes = [...document.querySelectorAll('[data-chat-surface]')].filter(
-    p => p.getBoundingClientRect().width > 0
+  const docks = [...document.querySelectorAll("[data-slot='composer-dock']")].filter(
+    d => d.getBoundingClientRect().width > 0
   )
-  const pane = panes.find(p => p.contains(document.activeElement)) ||
-    panes.sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0]
+  const dock = docks.find(d => d.contains(document.activeElement)) ||
+    docks.sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0]
+  const pane = dock && (dock.offsetParent || dock.parentElement)
   if (!pane) return clearStatusBar()
   if (pane !== sbPane) {
     sbPane = pane
