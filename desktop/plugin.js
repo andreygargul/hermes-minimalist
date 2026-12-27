@@ -46,6 +46,15 @@ const CSS = `
   ${P} [data-slot='layout-cover'] {
     margin: 0 !important;
   }
+  /* Advanced mode, status bar open: the app lifts the frame off the window floor
+     (--portal-workspace-inset-bottom) so its chips sit below the composer. Keep that gap,
+     with one hairline closing the frame above it. */
+  ${P}[data-portal-status-bar] [data-slot='layout-cover'] {
+    margin-block-end: var(--portal-workspace-inset-bottom, 0px) !important;
+  }
+  ${P}[data-portal-status-bar] [data-slot='layout-tree'] {
+    border-block-end: 1px solid ${LINE} !important;
+  }
   ${P} [data-slot='layout-cover']::before,
   ${P} [data-slot='layout-cover']::after {
     display: none !important;
