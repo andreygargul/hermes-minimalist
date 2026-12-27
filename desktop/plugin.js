@@ -8,8 +8,11 @@
  * - Flat, compact chat list; compact composer; accent-coloured working line with an amber glare.
  * - Type: system UI font / system monospace, regular weight, 15px messages. One highlight colour.
  *
- * CSS only (plus a little JS that keeps the band 60 screen px at any zoom and matches its fill to
- * the window background). No network calls, no files, no background processes.
+ * - Advanced mode's open status bar sits centred right under the composer, which rises one row.
+ *
+ * CSS only (plus a little JS that keeps the band 60 screen px at any zoom, matches its fill to
+ * the window background, and lines the status bar up with the chat pane). No network calls, no
+ * files, no background processes.
  * ⌘K → "Minimalist layout: on/off" switches it off.
  *
  * NOTE: the CSS targets the app's markup ([data-slot], .portal-*), which is not a stable plugin
@@ -46,13 +49,29 @@ const CSS = `
   ${P} [data-slot='layout-cover'] {
     margin: 0 !important;
   }
-  /* Advanced mode, status bar open: the app lifts the frame off the window floor
-     (--portal-workspace-inset-bottom) so its chips sit below the composer. Keep that gap,
-     with one hairline closing the frame above it. */
-  ${P}[data-portal-status-bar] [data-slot='layout-cover'] {
+  /* ================= Status bar (Advanced mode, open) ================= */
+  /* In a chat the window stays edge to edge: the composer rises one row and the readouts sit
+     centred right under it, across the chat pane (the script sets --ol-sb-l / --ol-sb-r from the
+     pane and marks the root data-ol-sb). */
+  ${P}[data-portal-status-bar][data-ol-sb] [data-slot='composer-dock'] {
+    padding-bottom: calc(var(--portal-status-bar-floor, 0.75rem) + var(--portal-status-bar-height, 1.25rem) + 8px) !important;
+  }
+  ${P}[data-ol-sb] [data-slot='portal-status-bar'][data-open] {
+    left: var(--ol-sb-l) !important;
+    right: var(--ol-sb-r) !important;
+    inset-inline-end: var(--ol-sb-r) !important;
+    max-width: none !important;
+    justify-content: safe center !important;
+  }
+  ${P}[data-ol-sb] [data-slot='portal-status-bar'][data-open] [data-slot='portal-status-bar-items'] {
+    justify-content: safe center !important;
+  }
+  /* Pages without a chat composer (settings, cron, …): keep the app's own lift of the frame off
+     the window floor so the readouts don't cover the page, with one hairline closing it. */
+  ${P}[data-portal-status-bar]:not([data-ol-sb]) [data-slot='layout-cover'] {
     margin-block-end: var(--portal-workspace-inset-bottom, 0px) !important;
   }
-  ${P}[data-portal-status-bar] [data-slot='layout-tree'] {
+  ${P}[data-portal-status-bar]:not([data-ol-sb]) [data-slot='layout-tree'] {
     border-block-end: 1px solid ${LINE} !important;
   }
   ${P} [data-slot='layout-cover']::before,
@@ -887,15 +906,51 @@ function syncGlass() {
   }
 }
 
+/* Advanced mode's open status bar: span it across the chat pane that holds the composer (the
+   focused one in a split), so its centred chips sit right under the composer. No composer on
+   screen: clear the marks and the CSS falls back to the app's lifted frame. */
+let sbPane = null
+let sbObserver = null
+function clearStatusBar() {
+  const root = document.documentElement
+  root.removeAttribute('data-ol-sb')
+  root.style.removeProperty('--ol-sb-l')
+  root.style.removeProperty('--ol-sb-r')
+}
+function syncStatusBar() {
+  const root = document.documentElement
+  if (!root.hasAttribute('data-portal-status-bar')) return clearStatusBar()
+  const docks = [...document.querySelectorAll("[data-slot='composer-dock']")].filter(
+    d => d.getBoundingClientRect().width > 0
+  )
+  const dock = docks.find(d => d.contains(document.activeElement)) ||
+    docks.sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0]
+  const pane = dock && (dock.offsetParent || dock.parentElement)
+  if (!pane) return clearStatusBar()
+  if (pane !== sbPane) {
+    sbPane = pane
+    sbObserver?.disconnect()
+    sbObserver?.observe(pane)
+  }
+  const r = pane.getBoundingClientRect()
+  const l = `${Math.round(r.left + 8)}px`
+  const rr = `${Math.round(window.innerWidth - r.right + 8)}px`
+  if (root.style.getPropertyValue('--ol-sb-l') !== l) root.style.setProperty('--ol-sb-l', l)
+  if (root.style.getPropertyValue('--ol-sb-r') !== rr) root.style.setProperty('--ol-sb-r', rr)
+  if (!root.hasAttribute('data-ol-sb')) root.setAttribute('data-ol-sb', '')
+}
+
 function syncLayout() {
   syncZoom()
   syncGlass()
+  syncStatusBar()
 }
 
 function clearLayout() {
   const root = document.documentElement
   for (const v of ['--ol-z', '--ol-band-fill', '--ol-glass-end', '--ol-canvas-solid']) root.style.removeProperty(v)
   root.removeAttribute('data-ol-glass-end')
+  clearStatusBar()
 }
 
 /* ---------------- Style on/off ---------------- */
@@ -921,8 +976,13 @@ export default {
     const isOn = () => ctx.storage.get('enabled', true) !== false
     let stopResize = null
     let stopTick = null
+    let rootObserver = null
     const startSync = () => {
       if (stopTick) return
+      // the status bar follows its pane at once: opening it (⌘⇧S), the sidebar or a preview
+      sbObserver = new ResizeObserver(() => syncStatusBar())
+      rootObserver = new MutationObserver(() => syncStatusBar())
+      rootObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-portal-status-bar'] })
       syncLayout()
       // zoom and theme changes don't fire a dedicated event: resize + a light poll
       stopResize = ctx.addEventListener(window, 'resize', () => syncLayout())
@@ -932,6 +992,10 @@ export default {
       stopResize?.()
       stopTick?.()
       stopResize = stopTick = null
+      sbObserver?.disconnect()
+      rootObserver?.disconnect()
+      sbObserver = rootObserver = null
+      sbPane = null
       clearLayout()
     }
 

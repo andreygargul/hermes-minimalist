@@ -11,6 +11,7 @@ Hermes Minimalist strips the redesigned shell down to a calm, editor-like layout
 - **Compact tabs and controls.** Tabs, the chats toggle, the agent chip and header buttons become small flat pills and icons on the same line as the traffic lights.
 - **Flat chat list.** No cards, tinted panels or outlines; selected rows get a soft fill.
 - **Compact composer.** A tighter input card. While the agent works, a thin line in your accent colour runs along its edge with a slow amber glare.
+- **Status bar under the composer.** In Advanced mode, the open status bar (⌘⇧S) sits centred right under the message box, which moves up one row to make room. The window stays edge to edge.
 - **System fonts and regular weights.** SF Pro / SF Mono on macOS, 15px messages with airy line height. A font you pick in Settings → Appearance still wins.
 - **One highlight colour.** Your theme's accent is used consistently, including on buttons, badges and chips.
 
@@ -46,7 +47,7 @@ Then quit and reopen Hermes.
 ## What it does and doesn't do
 
 - **Restyles the app with CSS.** It doesn't add, remove or click any of the app's controls; you keep the app's own buttons, just restyled.
-- **A few lines of JavaScript** keep the header band exactly 60 screen pixels at any zoom level and match its colour to your window background (including Glass and light mode).
+- **A few lines of JavaScript** keep the header band exactly 60 screen pixels at any zoom level and match its colour to your window background (including Glass and light mode), and line the status bar up with the chat pane.
 - **No network calls, no file access, no background processes, no data collection.**
 
 ## Known limitations
